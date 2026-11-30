@@ -112,7 +112,6 @@ function TabletDeckPiece({ finish = "transparent" }: { finish?: FinishOption }) 
     <group>
       <mesh
         castShadow
-        receiveShadow
         geometry={geometry}
         position={[0, 0, -0.11]}
       >
@@ -126,7 +125,6 @@ function TabletDeckPiece({ finish = "transparent" }: { finish?: FinishOption }) 
       {/* Front Tablet / Laptop Stopper Block — Hand-aligned with human workshop placement */}
       <RoundedBox
         castShadow
-        receiveShadow
         args={[0.885, 0.28, 0.18]}
         position={[0.018, -2.245, 0.18]}
         rotation={[0, 0, 0.009]}
@@ -192,7 +190,6 @@ function TabletSupportLeg({
   return (
     <mesh
       castShadow
-      receiveShadow
       geometry={geometry}
       position={[0, 0, -0.18]}
     >
@@ -261,6 +258,7 @@ export function TabletStandScene({ finish = "transparent" }: { finish?: FinishOp
       className="w-full h-full cursor-grab active:cursor-grabbing"
     >
       <color attach="background" args={[STUDIO_3D_ENV.backgroundColor]} />
+      <ambientLight intensity={STUDIO_3D_ENV.ambientIntensity} />
       <hemisphereLight
         args={[
           STUDIO_3D_ENV.hemisphereSky,
@@ -269,14 +267,17 @@ export function TabletStandScene({ finish = "transparent" }: { finish?: FinishOp
         ]}
       />
       <directionalLight
-        castShadow
         position={STUDIO_3D_ENV.keyLightPos}
         intensity={STUDIO_3D_ENV.keyLightIntensity}
-        shadow-mapSize={[1024, 1024]}
       />
       <directionalLight
         position={STUDIO_3D_ENV.fillLightPos}
         intensity={STUDIO_3D_ENV.fillLightIntensity}
+        color={STUDIO_3D_ENV.fillLightColor}
+      />
+      <directionalLight
+        position={STUDIO_3D_ENV.underLightPos}
+        intensity={STUDIO_3D_ENV.underLightIntensity}
         color={STUDIO_3D_ENV.fillLightColor}
       />
       <TabletStandAssembly finish={finish} />

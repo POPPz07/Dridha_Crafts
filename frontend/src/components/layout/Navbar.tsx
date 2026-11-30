@@ -105,15 +105,15 @@ export function Navbar() {
     : "bg-[#0e2a1e] border-b border-white/6";
 
   const linkClass =
-    "text-[11px] font-bold tracking-[0.18em] uppercase text-white/75 hover:text-[#e5c89d] transition-colors duration-200";
+    "text-[13px] font-bold tracking-[0.16em] uppercase text-white/80 hover:text-[#e5c89d] transition-colors duration-200";
 
   const iconClass =
-    "p-2.5 rounded-full text-white/75 hover:text-[#e5c89d] hover:bg-white/10 transition-colors duration-200";
+    "p-2.5 rounded-full text-white/80 hover:text-[#e5c89d] hover:bg-white/10 transition-colors duration-200";
 
   return (
     <header
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-400 ${headerBg} ${
-        isScrolled ? "py-2.5" : "py-4"
+        isScrolled ? "py-2.5" : "py-3.5"
       }`}
     >
       <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
@@ -122,29 +122,29 @@ export function Navbar() {
         <div className="hidden lg:grid grid-cols-3 items-center">
 
           {/* LEFT — Logo */}
-          <Link href="/" className="flex items-center gap-3 group w-fit">
-            <div className="relative w-9 h-9 rounded-full overflow-hidden border border-[#e5c89d]/30 shadow-sm flex-shrink-0">
+          <Link href="/" className="flex items-center gap-3.5 group w-fit">
+            <div className="relative w-11 h-11 sm:w-12 sm:h-12 rounded-full overflow-hidden border border-[#e5c89d]/40 shadow-sm flex-shrink-0">
               <Image
                 src="/images/logo.jpg"
                 alt="Dridha Crafts Logo"
                 fill
                 className="object-cover group-hover:scale-105 transition-transform duration-500"
-                sizes="36px"
+                sizes="48px"
                 priority
               />
             </div>
             <div>
-              <span className="block font-display text-[17px] font-bold tracking-tight leading-none text-white group-hover:text-[#e5c89d] transition-colors duration-300">
+              <span className="block font-display text-[20px] sm:text-[21px] font-bold tracking-tight leading-none text-white group-hover:text-[#e5c89d] transition-colors duration-300">
                 DRIDHA CRAFTS
               </span>
-              <span className="block text-[8px] uppercase tracking-[0.22em] text-[#e5c89d]/70 font-semibold mt-0.5">
+              <span className="block text-[9.5px] uppercase tracking-[0.24em] text-[#e5c89d]/75 font-semibold mt-1">
                 Kashmir Valley
               </span>
             </div>
           </Link>
 
           {/* CENTER — Navigation */}
-          <nav className="flex items-center justify-center gap-6 xl:gap-8">
+          <nav className="flex items-center justify-center gap-7 xl:gap-9">
             {NAV_LINKS.map((link) => (
               <Link key={link.href} href={link.href} className={linkClass}>
                 {link.label}
@@ -153,10 +153,10 @@ export function Navbar() {
           </nav>
 
           {/* RIGHT — Icons */}
-          <div className="flex items-center justify-end gap-0.5">
+          <div className="flex items-center justify-end gap-1">
             {/* Wishlist */}
             <Link href="/wishlist" className={`relative ${iconClass}`} aria-label="Wishlist">
-              <Heart className="w-[18px] h-[18px]" />
+              <Heart className="w-5 h-5" />
               {mounted && wishlistCount > 0 && (
                 <span className="absolute top-1.5 right-1.5 bg-[#e5c89d] text-[#0e2a1e] text-[9px] font-bold w-3.5 h-3.5 rounded-full flex items-center justify-center leading-none">
                   {wishlistCount}
@@ -177,7 +177,7 @@ export function Navbar() {
                 className={`relative ${iconClass}`}
                 aria-label="Account"
               >
-                <UserIcon className="w-[18px] h-[18px]" />
+                <UserIcon className="w-5 h-5" />
                 {mounted && user && (
                   <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-[#0e2a1e]" />
                 )}
@@ -248,7 +248,7 @@ export function Navbar() {
 
             {/* Cart */}
             <button onClick={toggleCart} className={`relative ${iconClass}`} aria-label="Cart">
-              <ShoppingBag className="w-[18px] h-[18px]" />
+              <ShoppingBag className="w-5 h-5" />
               {mounted && totalCartItems > 0 && (
                 <span className="absolute top-1.5 right-1.5 bg-brand-gold text-[#0e2a1e] text-[9px] font-bold w-3.5 h-3.5 rounded-full flex items-center justify-center leading-none animate-scale-in">
                   {totalCartItems}
@@ -260,13 +260,18 @@ export function Navbar() {
 
         {/* ── Mobile ─────────────────────────────────────────── */}
         <div className="flex lg:hidden items-center justify-between">
-          <Link href="/" className="flex items-center gap-2.5 group">
-            <div className="relative w-8 h-8 rounded-full overflow-hidden border border-[#e5c89d]/30">
-              <Image src="/images/logo.jpg" alt="Dridha Crafts" fill className="object-cover" sizes="32px" priority />
+          <Link href="/" className="flex items-center gap-3 group">
+            <div className="relative w-9 h-9 sm:w-10 sm:h-10 rounded-full overflow-hidden border border-[#e5c89d]/40 flex-shrink-0">
+              <Image src="/images/logo.jpg" alt="Dridha Crafts" fill className="object-cover" sizes="40px" priority />
             </div>
-            <span className="font-display text-[15px] font-bold tracking-tight text-white">
-              DRIDHA CRAFTS
-            </span>
+            <div>
+              <span className="block font-display text-[16px] sm:text-[18px] font-bold tracking-tight text-white leading-none">
+                DRIDHA CRAFTS
+              </span>
+              <span className="block text-[8px] sm:text-[9px] uppercase tracking-[0.2em] text-[#e5c89d]/75 font-semibold mt-0.5">
+                Kashmir Valley
+              </span>
+            </div>
           </Link>
 
           <div className="flex items-center gap-0.5">

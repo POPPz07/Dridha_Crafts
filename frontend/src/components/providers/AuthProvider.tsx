@@ -84,29 +84,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setLoading(false);
     };
 
-    // Real-time active account validation (checks if user was deleted or session revoked by admin)
+    // Consolidated active account validation (checks if user was deleted or session revoked)
     const verifyActiveSession = async () => {
       const currentUser = useAuthStore.getState().user;
       if (!currentUser) return;
 
       try {
-        const { data: { user: sbUser }, error } = await supabase.auth.getUser();
-        if (error || !sbUser) {
-          // User account was deleted in Supabase Auth by admin
-          await supabase.auth.signOut().catch(() => {});
-          useAuthStore.getState().logout();
-          setUser(null);
-          if (
-            window.location.pathname.startsWith("/profile") ||
-            window.location.pathname.startsWith("/admin")
-          ) {
-            window.location.href =
-              "/login?redirect=" + encodeURIComponent(window.location.pathname);
-          }
-          return;
-        }
-
-        // Also verify database presence via /api/auth/me
+        // Single consolidated check: verifies Supabase token & database role/status in one trip
         await api.get<User>("/api/auth/me");
       } catch (err: any) {
         if (
@@ -129,16 +113,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     };
 
-    // Check when tab becomes visible (user switches back to Dridha Crafts tab)
+    // Check when tab becomes visible with a 5-minute cooldown (prevents rapid DevTools/tab switching spam)
+    let lastVerified = Date.now();
     const handleVisibility = () => {
-      if (document.visibilityState === "visible") {
+      const now = Date.now();
+      if (
+        document.visibilityState === "visible" &&
+        now - lastVerified > 5 * 60 * 1000 &&
+        useAuthStore.getState().user
+      ) {
+        lastVerified = now;
         verifyActiveSession();
       }
     };
     document.addEventListener("visibilitychange", handleVisibility);
-
-    // Background verification interval every 15 seconds
-    const intervalId = setInterval(verifyActiveSession, 15000);
 
     supabase.auth.getSession().then(({ data: { session } }) => {
       handleSessionChange(session);
@@ -153,7 +141,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => {
       subscription.unsubscribe();
       document.removeEventListener("visibilitychange", handleVisibility);
-      clearInterval(intervalId);
     };
   }, [setUser, setLoading]);
 

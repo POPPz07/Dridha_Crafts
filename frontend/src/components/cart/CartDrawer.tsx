@@ -17,18 +17,23 @@ export function CartDrawer() {
   if (!isOpen) return null;
 
   const subtotalAmount = subtotal();
-  const isOnlyMobileStand =
+  const isLightweightAccessory =
     items.length > 0 &&
-    items.every(
-      (i) =>
-        i.product?.slug === "mobile-stand" ||
-        i.product_id === "31e508df-81ec-41cb-9446-79855ce4e9bd" ||
-        (i.product?.name &&
-          i.product.name.toLowerCase().includes("mobile stand") &&
-          !i.product.name.toLowerCase().includes("trio") &&
-          !i.product.name.toLowerCase().includes("duo"))
-    );
-  const deliveryCharges = items.length === 0 ? 0 : isOnlyMobileStand ? 19 : 39;
+    items.every((i) => {
+      const slug = i.product?.slug || "";
+      const pid = i.product_id;
+      const name = (i.product?.name || "").toLowerCase();
+      const isMobileStand =
+        slug === "mobile-stand" ||
+        pid === "31e508df-81ec-41cb-9446-79855ce4e9bd" ||
+        (name.includes("mobile stand") && !name.includes("trio") && !name.includes("duo"));
+      const isCableHolder =
+        slug === "cable-holder" ||
+        pid === "4c8321a0-7b9e-4e32-9a01-2a1c7849e012" ||
+        name.includes("cable holder");
+      return isMobileStand || isCableHolder;
+    });
+  const deliveryCharges = items.length === 0 ? 0 : isLightweightAccessory ? 19 : 39;
   const estimatedTotal = items.length > 0 ? subtotalAmount + deliveryCharges : 0;
 
   return (

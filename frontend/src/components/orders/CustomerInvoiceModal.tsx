@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Printer, X } from "lucide-react";
 import type { Order } from "@/types/order";
+import { getLenis } from "@/hooks/useLenis";
 
 interface CustomerInvoiceModalProps {
   isOpen: boolean;
@@ -24,9 +25,15 @@ export default function CustomerInvoiceModal({
 
   useEffect(() => {
     if (isOpen) {
+      const lenis = getLenis();
+      lenis?.stop();
+      const prevOverflow = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
       document.body.classList.add("printing-modal");
       return () => {
+        document.body.style.overflow = prevOverflow;
         document.body.classList.remove("printing-modal");
+        lenis?.start();
       };
     }
   }, [isOpen]);
@@ -57,9 +64,9 @@ export default function CustomerInvoiceModal({
   const subtotal = Number(order.subtotal || (order.total - shippingCost));
 
   const modalContent = (
-    <div id="printable-modal-root" className="fixed inset-0 z-50 overflow-y-auto bg-black/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 print:p-0 print:bg-white print:static print:inset-auto">
+    <div id="printable-modal-root" data-lenis-prevent="true" className="fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-black/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 print:p-0 print:bg-white print:static print:inset-auto">
       {/* Container */}
-      <div className="bg-white rounded-3xl border border-warmgrey/70 shadow-2xl max-w-3xl w-full max-h-[92vh] flex flex-col overflow-hidden print:border-none print:shadow-none print:max-w-none print:rounded-none">
+      <div data-lenis-prevent="true" className="bg-white rounded-3xl border border-warmgrey/70 shadow-2xl max-w-3xl w-full max-h-[92vh] flex flex-col overflow-hidden overscroll-contain print:border-none print:shadow-none print:max-w-none print:rounded-none">
         {/* Header - Screen only */}
         <div className="p-4 sm:p-5 border-b border-warmgrey/50 bg-stone-50 flex items-center justify-between print-screen-only print:hidden" data-print-screen-only="true">
           <div className="flex items-center gap-3">
@@ -93,7 +100,7 @@ export default function CustomerInvoiceModal({
         </div>
 
         {/* Invoice Printable Sheet */}
-        <div className="flex-1 overflow-y-auto p-6 sm:p-10 bg-white text-black font-sans print:p-0 print:overflow-visible">
+        <div data-lenis-prevent="true" className="flex-1 overflow-y-auto overscroll-contain p-6 sm:p-10 bg-white text-black font-sans print:p-0 print:overflow-visible">
           {/* Top Brand Bar */}
           <div className="border-b-2 border-black pb-4 flex justify-between items-start gap-4">
             <div>

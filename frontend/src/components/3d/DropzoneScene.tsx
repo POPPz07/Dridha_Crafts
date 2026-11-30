@@ -62,7 +62,6 @@ function BaseFoundation({
   return (
     <mesh
       castShadow
-      receiveShadow
       geometry={geometry}
       position={[0, 0, 0]}
       rotation={[-Math.PI / 2, 0, 0]}
@@ -109,7 +108,6 @@ function BaseUpperDeck({
   return (
     <mesh
       castShadow
-      receiveShadow
       geometry={geometry}
       position={[0, BASE_LOWER_H, 0]}
       rotation={[-Math.PI / 2, 0, 0]}
@@ -156,7 +154,6 @@ function BaseFrontLip({
   return (
     <mesh
       castShadow
-      receiveShadow
       geometry={geometry}
       position={[0, BASE_LOWER_H, 0]}
       rotation={[-Math.PI / 2, 0, 0]}
@@ -229,7 +226,6 @@ function UprightPost({
   return (
     <mesh
       castShadow
-      receiveShadow
       geometry={geometry}
       position={[-POST_W / 2, 0, 0]}
       rotation={[0, Math.PI / 2, 0]}
@@ -291,6 +287,7 @@ export default function DropzoneScene({
         className="w-full h-full cursor-grab active:cursor-grabbing"
       >
         <color attach="background" args={[STUDIO_3D_ENV.backgroundColor]} />
+        <ambientLight intensity={STUDIO_3D_ENV.ambientIntensity} />
         <hemisphereLight
           args={[
             STUDIO_3D_ENV.hemisphereSky,
@@ -301,16 +298,21 @@ export default function DropzoneScene({
 
         {/* Studio Key Light */}
         <directionalLight
-          castShadow
           position={STUDIO_3D_ENV.keyLightPos}
           intensity={STUDIO_3D_ENV.keyLightIntensity}
-          shadow-mapSize={[1024, 1024]}
         />
 
         {/* Warm Fill Light */}
         <directionalLight
           position={STUDIO_3D_ENV.fillLightPos}
           intensity={STUDIO_3D_ENV.fillLightIntensity}
+          color={STUDIO_3D_ENV.fillLightColor}
+        />
+
+        {/* Underside Bounce Fill Light */}
+        <directionalLight
+          position={STUDIO_3D_ENV.underLightPos}
+          intensity={STUDIO_3D_ENV.underLightIntensity}
           color={STUDIO_3D_ENV.fillLightColor}
         />
 

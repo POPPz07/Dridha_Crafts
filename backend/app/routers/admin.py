@@ -59,8 +59,9 @@ class CancelBody(BaseModel):
 
 
 class StockUpdateBody(BaseModel):
-    stock_quantity: int = Field(..., ge=0, le=100000)
-    model_config = {"extra": "forbid"}
+    stock_quantity: Optional[int] = Field(None, ge=0, le=100000)
+    variant_stocks: Optional[dict[str, int]] = Field(None)
+    model_config = {"extra": "ignore"}
 
 
 # ---------------------------------------------------------------------------
@@ -811,9 +812,9 @@ async def list_inventory(
     admin: User = Depends(get_current_admin),
     db: AsyncSession = Depends(get_db),
 ):
-    """List all active products with their current stock levels."""
+    """List all active products with their current stock levels and polish variants breakdown."""
     result = await db.execute(
-        select(Product).where(Product.is_active == True).order_by(Product.name)
+        select(Product).options(selectinload(Product.variants)).where(Product.is_active == True).order_by(Product.name)
     )
     products = result.scalars().all()
 
@@ -826,6 +827,16 @@ async def list_inventory(
                 "stock_quantity": p.stock_quantity,
                 "price": float(p.price),
                 "is_active": p.is_active,
+                "variants": [
+                    {
+                        "id": str(v.id),
+                        "name": v.variant_name,
+                        "variant_type": v.variant_type,
+                        "stock_quantity": v.stock_quantity,
+                        "price_override": float(v.price_override) if v.price_override is not None else None,
+                    }
+                    for v in p.variants
+                ],
             }
             for p in products
         ]
@@ -843,12 +854,26 @@ async def update_stock(
     admin: User = Depends(get_current_admin),
     db: AsyncSession = Depends(get_db),
 ):
-    """Update the stock quantity for a product."""
-    product = await db.get(Product, product_id)
+    """Update the stock quantity for a product and its polish variants."""
+    result = await db.execute(
+        select(Product).options(selectinload(Product.variants)).where(Product.id == product_id)
+    )
+    product = result.scalar_one_or_none()
     if not product:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Product not found")
 
-    product.stock_quantity = body.stock_quantity
+    if body.variant_stocks and product.variants:
+        for v in product.variants:
+            vid_str = str(v.id)
+            vname = v.variant_name
+            if vid_str in body.variant_stocks:
+                v.stock_quantity = max(0, int(body.variant_stocks[vid_str]))
+            elif vname in body.variant_stocks:
+                v.stock_quantity = max(0, int(body.variant_stocks[vname]))
+        product.stock_quantity = sum(v.stock_quantity for v in product.variants)
+    elif body.stock_quantity is not None:
+        product.stock_quantity = body.stock_quantity
+
     await db.flush()
     invalidate_cache("products")
     invalidate_cache("bundles")
@@ -857,4 +882,12 @@ async def update_stock(
         "message": "Stock updated",
         "product_id": str(product_id),
         "new_stock": product.stock_quantity,
+        "variants": [
+            {
+                "id": str(v.id),
+                "name": v.variant_name,
+                "stock_quantity": v.stock_quantity,
+            }
+            for v in product.variants
+        ] if product.variants else [],
     }

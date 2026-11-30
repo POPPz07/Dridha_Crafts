@@ -310,9 +310,16 @@ export default function ProfilePage() {
     }
   }, [user]);
 
-  // Gentle auto-polling (every 30s) so live updates from admin reflect automatically
+  // Gentle auto-polling only when there are active in-progress orders (pending, crafting, in-transit)
   useEffect(() => {
     if (!user) return;
+
+    // Only poll if there is at least one active order in progress
+    const hasActiveOrders = orders.some((o) =>
+      CURRENT_STATUSES.includes(o.status as any)
+    );
+    if (!hasActiveOrders) return;
+
     const interval = setInterval(async () => {
       try {
         const res = await api.get<{ items: OrderListItem[]; total: number }>("/api/orders?per_page=50");
@@ -328,7 +335,7 @@ export default function ProfilePage() {
       }
     }, 30000);
     return () => clearInterval(interval);
-  }, [user, expandedOrderId]);
+  }, [user, orders, expandedOrderId]);
 
   // Load single order details on expansion
   const toggleOrderDetails = async (orderId: string) => {

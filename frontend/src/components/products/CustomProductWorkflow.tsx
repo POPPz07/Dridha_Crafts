@@ -321,6 +321,7 @@ I want to discuss dimensions, device slots, and finalized pricing for my setup.`
       <div className="flex flex-col sm:flex-row gap-3 pt-1">
         {/* Button 1: Chat for Customization */}
         <Button
+          id="chat-for-customization-btn"
           type="button"
           variant="outline"
           size="lg"

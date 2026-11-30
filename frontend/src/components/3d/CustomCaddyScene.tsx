@@ -17,6 +17,7 @@ import {
   Shape,
   ShapeGeometry,
 } from "three";
+import { STUDIO_3D_ENV } from "./woodMaterials";
 
 // Authentic warm amber-golden pine finish matching the customer's reference photos
 const goldenAmberWood = "#df9939";
@@ -141,7 +142,7 @@ function MainSemiCylinderTrough() {
     <group position={[0, 0, 0]}>
       {/* 1. Hollow Trough Section: Extruded along X */}
       <group position={[-1.90, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
-        <mesh castShadow receiveShadow geometry={troughGeometry}>
+        <mesh castShadow geometry={troughGeometry}>
           <meshStandardMaterial
             color={goldenAmberWood}
             roughness={0.46}
@@ -152,7 +153,7 @@ function MainSemiCylinderTrough() {
 
       {/* 2. Narrow Right End Lip: Only a small resting ledge (the extended red block is removed) */}
       <group position={[0.55, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
-        <mesh castShadow receiveShadow geometry={rightEndLipGeometry}>
+        <mesh castShadow geometry={rightEndLipGeometry}>
           <meshStandardMaterial
             color={goldenAmberWood}
             roughness={0.45}
@@ -163,7 +164,7 @@ function MainSemiCylinderTrough() {
 
       {/* 3. Left End Plate (opposite to small cylinder) */}
       <group position={[-2.12, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
-        <mesh castShadow receiveShadow geometry={leftCarvedEndGeometry}>
+        <mesh castShadow geometry={leftCarvedEndGeometry}>
           <meshStandardMaterial
             color={goldenWoodDeep}
             roughness={0.48}
@@ -174,7 +175,7 @@ function MainSemiCylinderTrough() {
 
       {/* 4. Exact Image 3 Detail: Inward-Carved Scoop at Lower Left End */}
       <group position={[-2.14, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
-        <mesh receiveShadow geometry={inwardScoopGeometry}>
+        <mesh geometry={inwardScoopGeometry}>
           <meshStandardMaterial
             color={goldenWoodDeep}
             roughness={0.62}
@@ -426,7 +427,7 @@ function SmallHollowCylinderOnDeck() {
     // Positioned directly on the narrow right end lip of the trough
     <group position={[0.56, 0.28 + outerRadius, 0]}>
       {/* 1. Outer curved roof (split along Z = 0 with circular hole cutout) */}
-      <mesh castShadow receiveShadow geometry={outerRoofLeft}>
+      <mesh castShadow geometry={outerRoofLeft}>
         <meshStandardMaterial
           color={goldenAmberWood}
           roughness={0.43}
@@ -434,7 +435,7 @@ function SmallHollowCylinderOnDeck() {
           side={DoubleSide}
         />
       </mesh>
-      <mesh castShadow receiveShadow geometry={outerRoofRight}>
+      <mesh castShadow geometry={outerRoofRight}>
         <meshStandardMaterial
           color={goldenAmberWood}
           roughness={0.43}
@@ -444,7 +445,7 @@ function SmallHollowCylinderOnDeck() {
       </mesh>
 
       {/* 2. Outer lower cylinder body */}
-      <mesh castShadow receiveShadow geometry={outerArcGeometry}>
+      <mesh castShadow geometry={outerArcGeometry}>
         <meshStandardMaterial
           color={goldenAmberWood}
           roughness={0.43}
@@ -454,7 +455,7 @@ function SmallHollowCylinderOnDeck() {
       </mesh>
 
       {/* 3. Inner curved roof (pure curved ceiling, ZERO interior slabs or chords!) */}
-      <mesh receiveShadow geometry={innerRoofLeft}>
+      <mesh geometry={innerRoofLeft}>
         <meshStandardMaterial
           color={goldenAmberWood}
           roughness={0.45}
@@ -462,7 +463,7 @@ function SmallHollowCylinderOnDeck() {
           side={DoubleSide}
         />
       </mesh>
-      <mesh receiveShadow geometry={innerRoofRight}>
+      <mesh geometry={innerRoofRight}>
         <meshStandardMaterial
           color={goldenAmberWood}
           roughness={0.45}
@@ -472,7 +473,7 @@ function SmallHollowCylinderOnDeck() {
       </mesh>
 
       {/* 4. Inner lower cylinder body (pure circular r = 0.33) */}
-      <mesh receiveShadow geometry={innerArcGeometry}>
+      <mesh geometry={innerArcGeometry}>
         <meshStandardMaterial
           color={goldenAmberWood}
           roughness={0.45}
@@ -482,7 +483,7 @@ function SmallHollowCylinderOnDeck() {
       </mesh>
 
       {/* 5. Front circular mouth ring at X = 0 */}
-      <mesh castShadow receiveShadow geometry={mouthRingGeometry}>
+      <mesh castShadow geometry={mouthRingGeometry}>
         <meshStandardMaterial
           color={goldenAmberWood}
           roughness={0.43}
@@ -502,7 +503,7 @@ function SmallHollowCylinderOnDeck() {
       </mesh>
 
       {/* 7. Solid wood end cap closing the right face (closed from both outside and inside) */}
-      <mesh castShadow receiveShadow geometry={rightClosedCapGeometry}>
+      <mesh castShadow geometry={rightClosedCapGeometry}>
         <meshStandardMaterial
           color={goldenAmberWood}
           roughness={0.45}
@@ -554,23 +555,28 @@ export function CustomCaddyScene() {
       aria-label="Interactive 3D model of the Dridha custom bespoke rustic desk caddy with hollow semi-cylinder and top-holed side cylinder"
       className="w-full h-full cursor-grab active:cursor-grabbing"
     >
-      <color attach="background" args={["#eedfc8"]} />
-      <hemisphereLight args={["#fff5e1", "#23432c", 1.85]} />
-      <directionalLight
-        castShadow
-        position={[5.5, 7.5, 4.5]}
-        intensity={2.3}
-        shadow-mapSize={[1024, 1024]}
+      <color attach="background" args={[STUDIO_3D_ENV.backgroundColor]} />
+      <ambientLight intensity={STUDIO_3D_ENV.ambientIntensity} />
+      <hemisphereLight
+        args={[
+          STUDIO_3D_ENV.hemisphereSky,
+          STUDIO_3D_ENV.hemisphereGround,
+          STUDIO_3D_ENV.hemisphereIntensity,
+        ]}
       />
       <directionalLight
-        position={[-4.5, 3.0, -3.5]}
-        intensity={0.7}
-        color="#d9924c"
+        position={STUDIO_3D_ENV.keyLightPos}
+        intensity={STUDIO_3D_ENV.keyLightIntensity}
       />
       <directionalLight
-        position={[0, 1.5, 4]}
-        intensity={0.4}
-        color="#ffe2b8"
+        position={STUDIO_3D_ENV.fillLightPos}
+        intensity={STUDIO_3D_ENV.fillLightIntensity}
+        color={STUDIO_3D_ENV.fillLightColor}
+      />
+      <directionalLight
+        position={STUDIO_3D_ENV.underLightPos}
+        intensity={STUDIO_3D_ENV.underLightIntensity}
+        color={STUDIO_3D_ENV.fillLightColor}
       />
 
       {/* The 3D model resting flat on the ground plane */}

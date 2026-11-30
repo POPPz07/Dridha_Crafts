@@ -76,7 +76,6 @@ function SpinePiece({ finish = "transparent" }: { finish?: FinishOption }) {
   return (
     <mesh
       castShadow
-      receiveShadow
       geometry={geometry}
       position={[0, 0, -0.16]}
       rotation={[0, 0, 0]}
@@ -181,7 +180,6 @@ function CradlePiece({ finish = "transparent" }: { finish?: FinishOption }) {
   return (
     <mesh
       castShadow
-      receiveShadow
       geometry={geometry}
       position={[0, 0, -0.16]}
       rotation={[0, 0, 0]}
@@ -239,18 +237,28 @@ export function MobileHolderScene({ finish = "transparent" }: { finish?: FinishO
       aria-label="Interactive 3D model of the Dridha two-piece interlocking wooden mobile stand"
       className="w-full h-full cursor-grab active:cursor-grabbing"
     >
-      <color attach="background" args={["#eedfc8"]} />
-      <hemisphereLight args={["#fff4dd", "#23432c", 1.8]} />
-      <directionalLight
-        castShadow
-        position={[5, 7.5, 4.5]}
-        intensity={2.3}
-        shadow-mapSize={[1024, 1024]}
+      <color attach="background" args={[STUDIO_3D_ENV.backgroundColor]} />
+      <ambientLight intensity={STUDIO_3D_ENV.ambientIntensity} />
+      <hemisphereLight
+        args={[
+          STUDIO_3D_ENV.hemisphereSky,
+          STUDIO_3D_ENV.hemisphereGround,
+          STUDIO_3D_ENV.hemisphereIntensity,
+        ]}
       />
       <directionalLight
-        position={[-4.5, 2.5, -3]}
-        intensity={0.75}
-        color="#d9924c"
+        position={STUDIO_3D_ENV.keyLightPos}
+        intensity={STUDIO_3D_ENV.keyLightIntensity}
+      />
+      <directionalLight
+        position={STUDIO_3D_ENV.fillLightPos}
+        intensity={STUDIO_3D_ENV.fillLightIntensity}
+        color={STUDIO_3D_ENV.fillLightColor}
+      />
+      <directionalLight
+        position={STUDIO_3D_ENV.underLightPos}
+        intensity={STUDIO_3D_ENV.underLightIntensity}
+        color={STUDIO_3D_ENV.fillLightColor}
       />
       <MobileStandAssembly finish={finish} />
       <ContactShadows

@@ -46,12 +46,15 @@ export const WOOD_FINISH_THEMES: Record<string, WoodColorTheme> = {
  */
 export const STUDIO_3D_ENV = {
   backgroundColor: "#eedfc8",
-  hemisphereSky: "#fff4dd",
-  hemisphereGround: "#23432c",
-  hemisphereIntensity: 1.8,
+  hemisphereSky: "#fff8ec",
+  hemisphereGround: "#fff0dc", // Warm bright pine bounce so underside matches top and front color
+  hemisphereIntensity: 2.2,
+  ambientIntensity: 1.4,
   keyLightPos: [5, 7.5, 4.5] as [number, number, number],
-  keyLightIntensity: 2.3,
+  keyLightIntensity: 1.4,
   fillLightPos: [-4.5, 2.5, -3] as [number, number, number],
-  fillLightColor: "#d9924c",
-  fillLightIntensity: 0.75,
+  fillLightColor: "#fff3e3",
+  fillLightIntensity: 1.2,
+  underLightPos: [0, -4, 2] as [number, number, number],
+  underLightIntensity: 0.9,
 };

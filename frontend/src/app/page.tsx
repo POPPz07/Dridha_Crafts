@@ -19,48 +19,16 @@ import {
 import { ImageHero } from "@/components/sections/ImageHero";
 import { MaterialSection } from "@/components/sections/MaterialSection";
 
-const ShiftDesk3DSection = dynamic(
-  () => import("@/components/sections/ShiftDesk3DSection").then((m) => m.ShiftDesk3DSection),
+const Interactive3DShowcase = dynamic(
+  () => import("@/components/sections/Interactive3DShowcase").then((m) => m.Interactive3DShowcase),
   {
     ssr: false,
     loading: () => (
-      <div className="w-full min-h-[480px] bg-brand-cream/60 flex flex-col items-center justify-center p-8 text-charcoal/40">
+      <div className="w-full min-h-[660px] bg-[#ebdfcb] flex flex-col items-center justify-center p-8 text-charcoal/40">
         <div className="w-8 h-8 rounded-full border-2 border-brand-green/30 border-t-brand-green animate-spin mb-3" />
-        <span className="text-xs uppercase tracking-widest font-bold text-brand-green/60">Loading ShiftDesk 3D Studio…</span>
+        <span className="text-xs uppercase tracking-widest font-bold text-brand-green/60">Loading 3D Studio Showcase…</span>
       </div>
     ),
-  }
-);
-
-const MobileStand3DSection = dynamic(
-  () => import("@/components/sections/MobileStand3DSection").then((m) => m.MobileStand3DSection),
-  {
-    ssr: false,
-    loading: () => <div className="w-full min-h-[400px] bg-brand-cream/40" />,
-  }
-);
-
-const TabletStand3DSection = dynamic(
-  () => import("@/components/sections/TabletStand3DSection").then((m) => m.TabletStand3DSection),
-  {
-    ssr: false,
-    loading: () => <div className="w-full min-h-[400px] bg-brand-cream/40" />,
-  }
-);
-
-const Dropzone3DSection = dynamic(
-  () => import("@/components/sections/Dropzone3DSection").then((m) => m.Dropzone3DSection),
-  {
-    ssr: false,
-    loading: () => <div className="w-full min-h-[400px] bg-brand-cream/40" />,
-  }
-);
-
-const CustomCaddy3DSection = dynamic(
-  () => import("@/components/sections/CustomCaddy3DSection").then((m) => m.CustomCaddy3DSection),
-  {
-    ssr: false,
-    loading: () => <div className="w-full min-h-[400px] bg-brand-cream/40" />,
   }
 );
 
@@ -467,70 +435,88 @@ export default function HomePage() {
                       </p>
                     </div>
 
-                    <div className="pt-4 border-t border-warmgrey/60 flex items-center justify-between gap-3">
-                      <div>
-                        {product.slug === "custom-artisan-desk-caddy" ? (
-                          <div>
-                            <span className="font-display text-base sm:text-lg font-bold text-brand-green block leading-tight">
-                              Pricing on Request*
-                            </span>
-                            <span className="text-[10px] text-charcoal/50 block">
-                              *Price depending on product specifications
-                            </span>
-                          </div>
-                        ) : (
-                          <>
-                            <div className="flex items-baseline gap-2">
-                              <span className="font-display text-2xl font-bold text-brand-green">
-                                {formatPrice(product.price)}
+                    <div className="pt-4 border-t border-warmgrey/60 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          {product.slug === "custom-artisan-desk-caddy" ? (
+                            <div>
+                              <span className="font-display text-base sm:text-lg font-bold text-brand-green block leading-tight">
+                                Pricing on Request*
                               </span>
-                              {product.compare_at_price && (
-                                <span className="text-xs text-charcoal/40 line-through">
-                                  {formatPrice(product.compare_at_price)}
+                              <span className="text-[10px] text-charcoal/50 block">
+                                *Price depending on product specifications
+                              </span>
+                            </div>
+                          ) : (
+                            <>
+                              <div className="flex items-baseline gap-2">
+                                <span className="font-display text-2xl font-bold text-brand-green">
+                                  {formatPrice(product.price)}
+                                </span>
+                                {product.compare_at_price && (
+                                  <span className="text-xs text-charcoal/40 line-through">
+                                    {formatPrice(product.compare_at_price)}
+                                  </span>
+                                )}
+                              </div>
+                              {product.compare_at_price && product.compare_at_price > product.price && (
+                                <span className="inline-block mt-1 text-[11px] font-bold text-emerald-800 bg-emerald-100/90 px-2 py-0.5 rounded-md">
+                                  Save ₹{product.compare_at_price - product.price}
                                 </span>
                               )}
-                            </div>
-                            {product.compare_at_price && product.compare_at_price > product.price && (
-                              <span className="inline-block mt-1 text-[11px] font-bold text-emerald-800 bg-emerald-100/90 px-2 py-0.5 rounded-md">
-                                Save ₹{product.compare_at_price - product.price}
-                              </span>
-                            )}
-                          </>
+                            </>
+                          )}
+                        </div>
+
+                        {product.slug === "custom-artisan-desk-caddy" && (
+                          <Button
+                            variant="gold"
+                            size="sm"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              router.push(`/products/${product.slug}`);
+                            }}
+                            className="shrink-0 relative z-10"
+                          >
+                            <Sparkles className="w-3.5 h-3.5 mr-1" /> Customize
+                          </Button>
                         )}
                       </div>
 
-                      {product.slug === "custom-artisan-desk-caddy" ? (
-                        <Button
-                          variant="gold"
-                          size="sm"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            router.push(`/products/${product.slug}`);
-                          }}
-                          className="shrink-0 relative z-10"
-                        >
-                          <Sparkles className="w-3.5 h-3.5 mr-1" /> Customize
-                        </Button>
-                      ) : (
-                        <Button
-                          variant={isAdded ? "gold" : "primary"}
-                          size="sm"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleAddToCart(product);
-                          }}
-                          className="shrink-0 relative z-10"
-                        >
-                          {isAdded ? (
-                            <>
-                              <Check className="w-3.5 h-3.5 mr-1" /> Added
-                            </>
-                          ) : (
-                            <>
-                              <ShoppingBag className="w-3.5 h-3.5 mr-1" /> Add to Cart
-                            </>
-                          )}
-                        </Button>
+                      {product.slug !== "custom-artisan-desk-caddy" && (
+                        <div className="grid grid-cols-2 gap-2 pt-0.5">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              router.push(`/products/${product.slug}?customize=true#chat-for-customization`);
+                            }}
+                            className="relative z-10 text-xs py-2 px-2 border-brand-green/30 text-brand-green hover:bg-brand-green/5 hover:border-brand-green font-semibold flex items-center justify-center gap-1.5 shadow-2xs"
+                          >
+                            <Sparkles className="w-3.5 h-3.5 text-brand-gold shrink-0" />
+                            <span>Customize</span>
+                          </Button>
+                          <Button
+                            variant={isAdded ? "gold" : "primary"}
+                            size="sm"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleAddToCart(product);
+                            }}
+                            className="relative z-10 text-xs py-2 px-2 font-semibold flex items-center justify-center gap-1.5 shadow-2xs"
+                          >
+                            {isAdded ? (
+                              <>
+                                <Check className="w-3.5 h-3.5 mr-1" /> Added
+                              </>
+                            ) : (
+                              <>
+                                <ShoppingBag className="w-3.5 h-3.5 mr-1" /> Add to Cart
+                              </>
+                            )}
+                          </Button>
+                        </div>
                       )}
                     </div>
                     <div className="flex items-center justify-center gap-1 text-center text-xs font-medium text-charcoal/50 group-hover:text-brand-green transition-colors mt-2">
@@ -547,19 +533,15 @@ export default function HomePage() {
           <div className="text-center mt-14">
             <Link href="/shop">
               <Button variant="outline" size="lg" rightIcon={<ArrowRight className="w-4 h-4" />}>
-                View Full Collection (5 Products)
+                View Full Collection ({PRODUCTS_DATA.length} Products)
               </Button>
             </Link>
           </div>
         </Container>
       </section>
 
-      {/* ── 4b. 3D INTERACTIVE FORM STUDIES ────────────────── */}
-      <ShiftDesk3DSection />
-      <MobileStand3DSection />
-      <TabletStand3DSection />
-      <Dropzone3DSection />
-      <CustomCaddy3DSection />
+      {/* ── 4b. 3D INTERACTIVE FORM STUDIES (HORIZONTAL SHOWCASE) ── */}
+      <Interactive3DShowcase />
 
       {/* ── 4c. THE DRIDHA DISTINCTION (UNIFIED ECOSYSTEM, HEIRLOOM GIFTING & BESPOKE CRAFT) ── */}
       <section className="py-20 lg:py-28 bg-white border-t border-warmgrey/70">
@@ -758,25 +740,39 @@ export default function HomePage() {
                         </div>
                       </div>
 
-                      <Button
-                        variant={isAdded ? "gold" : "primary"}
-                        className="w-full relative z-10"
-                        size="sm"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleAddToCartBundle(bundle);
-                        }}
-                      >
-                        {isAdded ? (
-                          <>
-                            <Check className="w-3.5 h-3.5 mr-1" /> Added to Cart
-                          </>
-                        ) : (
-                          <>
-                            <ShoppingBag className="w-3.5 h-3.5 mr-1" /> {isTrio ? "Add Trio to Cart" : "Add Duo to Cart"}
-                          </>
-                        )}
-                      </Button>
+                      <div className="grid grid-cols-2 gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            router.push(`/products/${bundle.slug}?customize=true#chat-for-customization`);
+                          }}
+                          className="relative z-10 text-xs py-2 px-2 border-brand-green/30 text-brand-green hover:bg-brand-green/5 hover:border-brand-green font-semibold flex items-center justify-center gap-1.5 shadow-2xs"
+                        >
+                          <Sparkles className="w-3.5 h-3.5 text-brand-gold shrink-0" />
+                          <span>Customize</span>
+                        </Button>
+                        <Button
+                          variant={isAdded ? "gold" : "primary"}
+                          className="relative z-10 text-xs py-2 px-2 font-semibold flex items-center justify-center gap-1.5 shadow-2xs"
+                          size="sm"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleAddToCartBundle(bundle);
+                          }}
+                        >
+                          {isAdded ? (
+                            <>
+                              <Check className="w-3.5 h-3.5" /> Added
+                            </>
+                          ) : (
+                            <>
+                              <ShoppingBag className="w-3.5 h-3.5" /> {isTrio ? "Add Trio" : "Add Duo"}
+                            </>
+                          )}
+                        </Button>
+                      </div>
                       <div className="flex items-center justify-center gap-1 text-center text-xs font-medium text-charcoal/50 group-hover:text-brand-green transition-colors mt-3">
                         <span>{isTrio ? "View Trio Details" : "View Duo Details"}</span>
                         <span className="group-hover:translate-x-1 transition-transform">→</span>

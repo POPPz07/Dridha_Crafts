@@ -32,6 +32,8 @@ import { CustomProductWorkflow } from "@/components/products/CustomProductWorkfl
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { ProductDetailSkeleton } from "@/components/ui/SkeletonCard";
 import type { FinishOption } from "@/components/3d/woodMaterials";
+import { getLenis } from "@/hooks/useLenis";
+import { ProductImageZoomViewer } from "@/components/products/ProductImageZoomViewer";
 
 const CustomCaddyScene = dynamic(
   () => import("@/components/3d/CustomCaddyScene").then((m) => m.CustomCaddyScene),
@@ -68,6 +70,13 @@ const DropzoneScene = dynamic(
     loading: () => <Loading3DBox label="Dropzone Headphone Stand 3D Model" />,
   }
 );
+const CableHolderScene = dynamic(
+  () => import("@/components/3d/CableHolderScene").then((m) => m.CableHolderScene),
+  {
+    ssr: false,
+    loading: () => <Loading3DBox label="Cable Holder 3D Model" />,
+  }
+);
 
 function Loading3DBox({ label }: { label: string }) {
   return (
@@ -88,6 +97,7 @@ const SCENE_COMPONENTS: Record<string, React.ComponentType<{ finish?: FinishOpti
   "mobile-stand": MobileHolderScene,
   "tablet-stand": TabletStandScene,
   dropzone: DropzoneScene,
+  "cable-holder": CableHolderScene,
 };
 
 const POLISH_OPTIONS = [
@@ -120,6 +130,14 @@ export function ProductDetailClient({ slug, initialProduct }: ProductDetailClien
     };
   }, [slug]);
 
+  useEffect(() => {
+    const lenis = getLenis();
+    if (lenis) {
+      lenis.scrollTo(0, { immediate: true });
+    }
+    window.scrollTo(0, 0);
+  }, [slug]);
+
   if (!product && !isLoading) return notFound();
   if (!product) {
     return (
@@ -148,7 +166,6 @@ function ProductDetail({ product }: { product: StaticProduct }) {
   );
   const [quantity, setQuantity] = useState(1);
   const [isAdded, setIsAdded] = useState(false);
-  const [isZoomed, setIsZoomed] = useState(false);
   const [viewMode, setViewMode] = useState<"photos" | "3d">("photos");
 
   // Check if current product is a duo or trio combo bundle
@@ -211,6 +228,28 @@ function ProductDetail({ product }: { product: StaticProduct }) {
       ).slice(0, 3),
     [product.category, product.id]
   );
+
+  // Auto-scroll to "Chat for Customization" if opened with ?customize=true or #chat-for-customization
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const hasCustomizeParam = params.get("customize") === "true";
+    const hasCustomizeHash = window.location.hash.includes("chat-for-customization");
+
+    if (hasCustomizeParam || hasCustomizeHash) {
+      const timer = setTimeout(() => {
+        const target = document.getElementById("chat-for-customization");
+        if (target) {
+          target.scrollIntoView({ behavior: "smooth", block: "center" });
+          target.classList.add("ring-4", "ring-emerald-500/30", "rounded-2xl", "transition-all", "duration-1000");
+          setTimeout(() => {
+            target.classList.remove("ring-4", "ring-emerald-500/30");
+          }, 3000);
+        }
+      }, 400);
+      return () => clearTimeout(timer);
+    }
+  }, []);
 
   const handleAddToCart = async () => {
     if (isOutOfStock) return;
@@ -365,10 +404,8 @@ function ProductDetail({ product }: { product: StaticProduct }) {
             ) : (
               <>
                 {/* Main Media */}
-                <div
-                  className={`relative aspect-[4/3] rounded-3xl overflow-hidden bg-white border border-warmgrey/60 shadow-medium transition-all duration-300 flex items-center justify-center ${isZoomed ? "scale-[1.02]" : ""}`}
-                >
-                  {images[selectedImage]?.url.endsWith(".mp4") ? (
+                {images[selectedImage]?.url.endsWith(".mp4") ? (
+                  <div className="relative aspect-[4/3] rounded-3xl overflow-hidden bg-white border border-warmgrey/60 shadow-medium transition-all duration-300 flex items-center justify-center">
                     <video
                       key={images[selectedImage].url}
                       src={images[selectedImage].url}
@@ -382,26 +419,38 @@ function ProductDetail({ product }: { product: StaticProduct }) {
                       onContextMenu={(e) => e.preventDefault()}
                       className="w-full h-full object-contain"
                     />
-                  ) : (
-                    <>
-                      <Image
-                        src={images[selectedImage]?.url || "https://gortltkzskcsvucfouxd.supabase.co/storage/v1/object/public/products/images/sd-2.jpeg"}
-                        alt={images[selectedImage]?.alt || product.name}
-                        fill
-                        draggable={false}
-                        onContextMenu={(e) => e.preventDefault()}
-                        className={`object-contain p-3 transition-transform duration-700 cursor-zoom-in select-none ${isZoomed ? "scale-125" : "scale-100"}`}
-                        sizes="(max-width: 1024px) 100vw, 50vw"
-                        priority
-                        onClick={() => setIsZoomed(!isZoomed)}
-                      />
-                      {/* Zoom hint */}
-                      <div className="absolute bottom-4 right-4 px-2.5 py-1 bg-white/80 backdrop-blur-sm rounded-full text-[10px] text-charcoal/70 font-medium select-none pointer-events-none">
-                        {isZoomed ? "Click to zoom out" : "Click to zoom"}
-                      </div>
-                    </>
+                  </div>
+                ) : (
+                  <ProductImageZoomViewer
+                    src={images[selectedImage]?.url || "https://gortltkzskcsvucfouxd.supabase.co/storage/v1/object/public/products/images/sd-2.jpeg"}
+                    alt={images[selectedImage]?.alt || product.name}
+                    priority
+                  />
+                )}
+
+                {/* Contextual Illustration Pill (e.g. for Before/After illustration images) */}
+                {images[selectedImage]?.alt &&
+                  (images[selectedImage].alt.startsWith("Before:") ||
+                    images[selectedImage].alt.startsWith("After:")) && (
+                    <div className="flex items-center justify-center -mt-1">
+                      <span
+                        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold shadow-2xs ${
+                          images[selectedImage].alt.startsWith("Before:")
+                            ? "bg-amber-100/95 text-amber-950 border border-amber-300"
+                            : "bg-emerald-100/95 text-emerald-950 border border-emerald-300"
+                        }`}
+                      >
+                        <span
+                          className={`w-2 h-2 rounded-full ${
+                            images[selectedImage].alt.startsWith("Before:")
+                              ? "bg-amber-600"
+                              : "bg-emerald-600"
+                          }`}
+                        />
+                        {images[selectedImage].alt}
+                      </span>
+                    </div>
                   )}
-                </div>
 
                 {/* Thumbnail Strip */}
                 {images.length > 1 && (
@@ -423,15 +472,27 @@ function ProductDetail({ product }: { product: StaticProduct }) {
                             <span className="text-[8px] uppercase tracking-wider font-bold text-white">Video</span>
                           </div>
                         ) : (
-                          <Image
-                            src={img.url}
-                            alt={img.alt}
-                            fill
-                            draggable={false}
-                            onContextMenu={(e) => e.preventDefault()}
-                            className="object-cover select-none"
-                            sizes="80px"
-                          />
+                          <>
+                            <Image
+                              src={img.url}
+                              alt={img.alt}
+                              fill
+                              draggable={false}
+                              onContextMenu={(e) => e.preventDefault()}
+                              className="object-cover select-none"
+                              sizes="80px"
+                            />
+                            {img.alt.startsWith("Before:") && (
+                              <span className="absolute bottom-1 left-1 right-1 bg-amber-900/85 text-white text-[9px] font-bold text-center py-0.5 rounded backdrop-blur-xs">
+                                Before
+                              </span>
+                            )}
+                            {img.alt.startsWith("After:") && (
+                              <span className="absolute bottom-1 left-1 right-1 bg-emerald-900/85 text-white text-[9px] font-bold text-center py-0.5 rounded backdrop-blur-xs">
+                                After
+                              </span>
+                            )}
+                          </>
                         )}
                       </button>
                     ))}
@@ -736,7 +797,7 @@ function ProductDetail({ product }: { product: StaticProduct }) {
                 </div>
 
                 {/* Custom Dimensions & Bespoke Request Section for Existing Products */}
-                <div className="pt-2">
+                <div id="chat-for-customization" className="pt-2 scroll-mt-28">
                   <CustomProductWorkflow
                     product={product}
                     isStandaloneCustom={false}
@@ -763,15 +824,39 @@ function ProductDetail({ product }: { product: StaticProduct }) {
 
             {/* Specifications Table */}
             <div className="border border-warmgrey rounded-2xl overflow-hidden bg-white">
-              <div className="px-5 py-3 bg-brand-green/5 border-b border-warmgrey">
-                <p className="text-xs font-bold uppercase tracking-wider text-brand-green">Specifications</p>
+              <div className="px-5 py-3 bg-brand-green/5 border-b border-warmgrey flex flex-wrap items-center justify-between gap-1.5">
+                <p className="text-xs font-bold uppercase tracking-wider text-brand-green">
+                  Specifications{" "}
+                  <span className="font-normal text-[11px] text-charcoal/60 lowercase tracking-normal">
+                    (approximate dimensions &amp; weight)
+                  </span>
+                </p>
               </div>
               <div className="divide-y divide-warmgrey text-xs">
                 {[
                   { label: "Pine", value: product.wood_type },
                   { label: "Finish", value: product.finish },
-                  { label: "Weight", value: `${product.weight_kg} kg` },
-                  ...(product.dimensions ? [{ label: "Dimensions", value: product.dimensions }] : []),
+                  {
+                    label: "Weight",
+                    value:
+                      product.slug === "custom-artisan-desk-caddy"
+                        ? `~${product.weight_kg} kg (displayed piece)`
+                        : `~${product.weight_kg} kg`,
+                  },
+                  ...(product.dimensions
+                    ? [
+                        {
+                          label: "Dimensions",
+                          value:
+                            product.slug === "custom-artisan-desk-caddy"
+                              ? `${product.dimensions} (displayed piece)`
+                              : product.dimensions,
+                        },
+                      ]
+                    : []),
+                  ...(product.slug === "custom-artisan-desk-caddy"
+                    ? [{ label: "Custom Sizing", value: "Tailored to your requirements" }]
+                    : []),
                   { label: "Origin", value: "Kashmir Valley, India" },
                 ].map((spec, idx) => (
                   <div key={idx} className="flex justify-between px-5 py-2.5">
@@ -780,6 +865,11 @@ function ProductDetail({ product }: { product: StaticProduct }) {
                   </div>
                 ))}
               </div>
+              {product.slug === "custom-artisan-desk-caddy" && (
+                <div className="px-5 py-3 bg-brand-cream/40 border-t border-warmgrey/60 text-[11px] text-charcoal/70 leading-relaxed italic">
+                  *Note: The dimensions (24 × 9.5 × 6.5 cm) and weight (~0.95 kg) listed above are specifically for the displayed workshop piece (whose 3D model and photos are shown). For other custom products, dimensions and weight will be tailored according to your specific custom order.
+                </div>
+              )}
             </div>
 
             {/* Unified Desk, Gifting & Bespoke Feasibility Note */}

@@ -110,7 +110,7 @@ function PerforatedBoard({
   }, [apertures, length, thickness, width]);
 
   return (
-    <mesh castShadow receiveShadow geometry={geometry} position={position} rotation={rotation}>
+    <mesh castShadow geometry={geometry} position={position} rotation={rotation}>
       <meshStandardMaterial color={color} roughness={roughness} metalness={metalness} />
     </mesh>
   );
@@ -134,7 +134,7 @@ function Timber({
   metalness?: number;
 }) {
   return (
-    <RoundedBox castShadow receiveShadow args={args} position={position} rotation={rotation} radius={radius} smoothness={3}>
+    <RoundedBox castShadow args={args} position={position} rotation={rotation} radius={radius} smoothness={3}>
       <meshStandardMaterial color={color} roughness={roughness} metalness={metalness} />
     </RoundedBox>
   );
@@ -264,6 +264,7 @@ export function AtelierScene({ finish = "transparent" }: { finish?: FinishOption
       className="w-full h-full cursor-grab active:cursor-grabbing"
     >
       <color attach="background" args={[STUDIO_3D_ENV.backgroundColor]} />
+      <ambientLight intensity={STUDIO_3D_ENV.ambientIntensity} />
       <hemisphereLight
         args={[
           STUDIO_3D_ENV.hemisphereSky,
@@ -272,14 +273,17 @@ export function AtelierScene({ finish = "transparent" }: { finish?: FinishOption
         ]}
       />
       <directionalLight
-        castShadow
         position={STUDIO_3D_ENV.keyLightPos}
         intensity={STUDIO_3D_ENV.keyLightIntensity}
-        shadow-mapSize={[1024, 1024]}
       />
       <directionalLight
         position={STUDIO_3D_ENV.fillLightPos}
         intensity={STUDIO_3D_ENV.fillLightIntensity}
+        color={STUDIO_3D_ENV.fillLightColor}
+      />
+      <directionalLight
+        position={STUDIO_3D_ENV.underLightPos}
+        intensity={STUDIO_3D_ENV.underLightIntensity}
         color={STUDIO_3D_ENV.fillLightColor}
       />
       <ShiftDeskStand finish={finish} />

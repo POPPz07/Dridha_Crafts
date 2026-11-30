@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -11,6 +11,7 @@ import { useAuthStore } from "@/stores/authStore";
 import { useCartStore } from "@/stores/cartStore";
 import { createClient } from "@/lib/supabase";
 import { api } from "@/lib/api";
+import { getLenis } from "@/hooks/useLenis";
 
 // ── Validation Schemas ─────────────────────────────────────────
 const loginSchema = z.object({
@@ -88,6 +89,23 @@ export function AuthModal() {
     setSuccessMsg("");
     openAuthModal("forgot_password");
   };
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    // Stop Lenis smooth-scrolling while modal is open
+    const lenis = getLenis();
+    lenis?.stop();
+
+    // Lock background page scroll
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      lenis?.start();
+    };
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -168,17 +186,21 @@ export function AuthModal() {
       }
 
       if (authData.user) {
-        let appRole: "admin" | "customer" = "customer";
-        try {
-          const profile = await api.get<{ role?: string }>("/api/auth/me", {
-            token: authData.session.access_token,
-          });
-          if (profile && profile.role === "admin") {
-            appRole = "admin";
-          }
-        } catch {
-          if (authData.user.app_metadata?.role === "admin") {
-            appRole = "admin";
+        // Fast app_metadata check (zero network round-trip)
+        let appRole: "admin" | "customer" =
+          (authData.user.app_metadata?.role as "admin" | "customer") || "customer";
+
+        // If not already determined via app_metadata, verify with backend profile
+        if (appRole === "admin" || !authData.user.app_metadata?.role) {
+          try {
+            const profile = await api.get<{ role?: string }>("/api/auth/me", {
+              token: authData.session.access_token,
+            });
+            if (profile && profile.role === "admin") {
+              appRole = "admin";
+            }
+          } catch {
+            // Keep appRole from app_metadata as fallback
           }
         }
 
@@ -292,12 +314,16 @@ export function AuthModal() {
       />
 
       {/* Modal */}
-      <div className="fixed inset-0 z-[101] flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+      <div
+        className="fixed inset-0 z-[101] flex items-center justify-center p-3 sm:p-4 overflow-y-auto overscroll-contain"
+        data-lenis-prevent="true"
+      >
         <div
-          className="relative bg-white rounded-3xl shadow-elevated w-full max-w-md max-h-[min(90vh,680px)] flex flex-col overflow-hidden animate-scale-in my-auto"
+          className="relative bg-white rounded-3xl shadow-elevated w-full max-w-md max-h-[min(90vh,680px)] flex flex-col overflow-hidden animate-scale-in my-auto overscroll-contain"
           role="dialog"
           aria-modal="true"
           aria-label={isLogin ? "Login" : "Create Account"}
+          data-lenis-prevent="true"
         >
           {/* Header */}
           <div className="bg-brand-green px-6 pt-5 pb-4 relative shrink-0">
@@ -357,7 +383,7 @@ export function AuthModal() {
           </div>
 
           {/* Body */}
-          <div className="flex-1 overflow-y-auto px-6 py-4 space-y-3">
+          <div className="flex-1 overflow-y-auto px-6 py-4 space-y-3 overscroll-contain" data-lenis-prevent="true">
             {successMsg && (
               <div className="mb-2.5 px-3.5 py-2.5 bg-sage/15 border border-sage/30 rounded-xl text-xs text-brand-green-dark font-medium">
                 ✓ {successMsg}

@@ -38,6 +38,7 @@ import {
 } from "lucide-react";
 import OrderPrintModal from "@/components/orders/OrderPrintModal";
 import { CustomInquiriesTab } from "@/components/admin/CustomInquiriesTab";
+import { PRODUCTS_DATA } from "@/lib/products-data";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -110,6 +111,15 @@ type AdminCustomer = {
   wishlist_count: number;
 };
 
+type AdminProductVariant = {
+  id: string;
+  name: string;
+  variant_name?: string;
+  variant_type?: string;
+  stock_quantity: number;
+  price_override?: number | null;
+};
+
 type AdminProduct = {
   id: string;
   name: string;
@@ -117,6 +127,7 @@ type AdminProduct = {
   stock_quantity: number;
   price: number;
   is_active: boolean;
+  variants?: AdminProductVariant[];
 };
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -322,23 +333,9 @@ export default function AdminDashboard() {
   ];
 
   return (
-    <div className="min-h-screen bg-brand-cream">
-      {/* ── Header ── */}
-      <header className="bg-brand-green text-white px-8 py-4 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <Edit3 className="w-6 h-6 text-brand-gold" />
-          <span className="font-display text-xl font-bold tracking-wide">
-            Dridha Crafts Admin
-          </span>
-        </div>
-        <span className="text-white/70 text-sm">
-          Signed in as{" "}
-          <strong className="text-brand-gold">{user?.email ?? "admin"}</strong>
-        </span>
-      </header>
-
-      {/* ── Tab Navigation ── */}
-      <nav className="bg-white border-b border-warmgrey sticky top-0 z-10 shadow-xs">
+    <div className="min-h-screen bg-brand-cream pt-[68px] sm:pt-[72px]">
+      {/* ── Tab Navigation (Sticky Top below Universal Navbar) ── */}
+      <nav className="bg-white/95 backdrop-blur-md border-b border-warmgrey/80 sticky top-[68px] sm:top-[72px] z-40 shadow-xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-8 flex gap-0 overflow-x-auto scrollbar-none">
           {tabs.map((tab) => {
             const Icon = tab.icon;
@@ -347,10 +344,10 @@ export default function AdminDashboard() {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-2 px-5 py-4 text-sm font-semibold border-b-2 transition-colors shrink-0 whitespace-nowrap ${
+                className={`flex items-center gap-2 px-5 py-4 text-sm font-semibold border-b-2 transition-colors shrink-0 whitespace-nowrap cursor-pointer ${
                   active
-                    ? "border-brand-green text-brand-green"
-                    : "border-transparent text-charcoal/60 hover:text-charcoal"
+                    ? "border-brand-green text-brand-green bg-brand-green/5"
+                    : "border-transparent text-charcoal/60 hover:text-charcoal hover:bg-stone-50"
                 }`}
               >
                 <Icon className="w-4 h-4" />
@@ -2136,13 +2133,20 @@ function CustomersTab() {
 
 // ─── Tab 4: Inventory ─────────────────────────────────────────────────────────
 
-type InventoryEdit = { stock: number; saving: boolean; saved: boolean };
+type VariantStockEdit = {
+  classicStock: number;
+  brownStock: number;
+  singleStock: number;
+  hasVariants: boolean;
+  saving: boolean;
+  saved: boolean;
+};
 
 function InventoryTab() {
   const [products, setProducts] = useState<AdminProduct[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [edits, setEdits] = useState<Record<string, InventoryEdit>>({});
+  const [edits, setEdits] = useState<Record<string, VariantStockEdit>>({});
 
   useEffect(() => {
     const fetch = async () => {
@@ -2157,11 +2161,62 @@ function InventoryTab() {
           : Array.isArray(data?.products)
           ? data.products
           : [];
+
+        // Ensure Cable Holder and catalog products are represented
+        const existingSlugs = new Set(list.map((p) => p.slug));
+        PRODUCTS_DATA.forEach((catProd) => {
+          if (!existingSlugs.has(catProd.slug)) {
+            list.push({
+              id: catProd.id,
+              name: catProd.name,
+              slug: catProd.slug,
+              stock_quantity: catProd.stock_quantity ?? 50,
+              price: catProd.price,
+              is_active: true,
+              variants: catProd.variants?.map((v) => ({
+                id: v.id,
+                name: v.variant_name,
+                variant_name: v.variant_name,
+                stock_quantity: v.stock_quantity ?? 25,
+                price_override: v.price_override,
+              })),
+            });
+          }
+        });
+
         setProducts(list);
-        const initial: Record<string, InventoryEdit> = {};
+        const initial: Record<string, VariantStockEdit> = {};
         list.forEach((p) => {
           if (p && p.id) {
-            initial[p.id] = { stock: p.stock_quantity ?? 0, saving: false, saved: false };
+            const catItem = PRODUCTS_DATA.find((cp) => cp.slug === p.slug || cp.id === p.id);
+            const allVariants = p.variants && p.variants.length > 0 ? p.variants : catItem?.variants;
+            const classic = allVariants?.find((v) => {
+              const item = v as Record<string, any>;
+              const vname = (item.variant_name || item.name || "") as string;
+              return (
+                vname.toLowerCase().includes("classic") ||
+                vname.toLowerCase().includes("natural") ||
+                vname.toLowerCase().includes("transparent")
+              );
+            });
+            const brown = allVariants?.find((v) => {
+              const item = v as Record<string, any>;
+              const vname = (item.variant_name || item.name || "") as string;
+              return vname.toLowerCase().includes("brown");
+            });
+
+            const hasVars = p.slug !== "custom-artisan-desk-caddy" && Boolean(classic || brown);
+            const classicCount = classic ? Number(classic.stock_quantity ?? 25) : 25;
+            const brownCount = brown ? Number(brown.stock_quantity ?? 25) : 25;
+
+            initial[p.id] = {
+              classicStock: classicCount,
+              brownStock: brownCount,
+              singleStock: p.stock_quantity ?? (hasVars ? classicCount + brownCount : 15),
+              hasVariants: hasVars,
+              saving: false,
+              saved: false,
+            };
           }
         });
         setEdits(initial);
@@ -2177,30 +2232,68 @@ function InventoryTab() {
     fetch();
   }, []);
 
-  const updateStock = (id: string, value: number) => {
+  const updateVariantStock = (id: string, finish: "classic" | "brown", value: number) => {
     setEdits((prev) => {
-      const current = prev[id] ?? { stock: 0, saving: false, saved: false };
+      const current = prev[id] ?? {
+        classicStock: 25,
+        brownStock: 25,
+        singleStock: 50,
+        hasVariants: true,
+        saving: false,
+        saved: false,
+      };
+      const clamped = Math.max(0, value);
+      const updated =
+        finish === "classic"
+          ? { ...current, classicStock: clamped, saved: false }
+          : { ...current, brownStock: clamped, saved: false };
       return {
         ...prev,
-        [id]: { ...current, stock: Math.max(0, value), saved: false },
+        [id]: updated,
+      };
+    });
+  };
+
+  const updateSingleStock = (id: string, value: number) => {
+    setEdits((prev) => {
+      const current = prev[id] ?? {
+        classicStock: 0,
+        brownStock: 0,
+        singleStock: 0,
+        hasVariants: false,
+        saving: false,
+        saved: false,
+      };
+      return {
+        ...prev,
+        [id]: { ...current, singleStock: Math.max(0, value), saved: false },
       };
     });
   };
 
   const saveStock = async (id: string) => {
-    const edit = edits[id] ?? {
-      stock: products.find((p) => p.id === id)?.stock_quantity ?? 0,
-      saving: false,
-      saved: false,
-    };
+    const edit = edits[id];
+    if (!edit) return;
+
     setEdits((prev) => ({
       ...prev,
       [id]: { ...(prev[id] ?? edit), saving: true },
     }));
+
     try {
+      const totalStock = edit.hasVariants ? edit.classicStock + edit.brownStock : edit.singleStock;
+      const variantStocks = edit.hasVariants
+        ? {
+            "Classic Natural Polish": edit.classicStock,
+            "Rich Brown Polish": edit.brownStock,
+          }
+        : undefined;
+
       await api.put(`/api/admin/inventory/${id}`, {
-        stock_quantity: edit.stock,
+        stock_quantity: totalStock,
+        variant_stocks: variantStocks,
       });
+
       setEdits((prev) => ({
         ...prev,
         [id]: { ...(prev[id] ?? edit), saving: false, saved: true },
@@ -2222,9 +2315,16 @@ function InventoryTab() {
 
   return (
     <div className="space-y-6">
-      <h2 className="font-display text-2xl font-bold text-charcoal">
-        Inventory Controller
-      </h2>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 className="font-display text-2xl font-bold text-charcoal">
+            Inventory Controller
+          </h2>
+          <p className="text-xs text-charcoal/60 mt-1">
+            Real-time workshop inventory tracking per polish variant (Classic Natural Polish &amp; Rich Brown Polish).
+          </p>
+        </div>
+      </div>
 
       {error && (
         <div className="bg-red-50 border border-red-200 text-red-700 rounded-xl p-4">
@@ -2240,76 +2340,184 @@ function InventoryTab() {
         <div className="space-y-4">
           {products.map((p) => {
             const edit = edits[p.id] ?? {
-              stock: p.stock_quantity,
+              classicStock: 25,
+              brownStock: 25,
+              singleStock: p.stock_quantity ?? 50,
+              hasVariants: p.slug !== "custom-artisan-desk-caddy",
               saving: false,
               saved: false,
             };
+            const currentTotal = edit.hasVariants
+              ? edit.classicStock + edit.brownStock
+              : edit.singleStock;
+
             return (
               <div
                 key={p.id}
-                className="bg-white rounded-2xl border border-warmgrey/70 shadow-sm p-5 flex flex-wrap items-center gap-4"
+                className="bg-white rounded-2xl border border-warmgrey/70 shadow-sm p-5 space-y-4 transition-all hover:shadow-md"
               >
-                {/* Info */}
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-3 flex-wrap">
-                    <span className="font-semibold text-charcoal">{p.name}</span>
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-xs font-bold ${
-                        p.is_active
-                          ? "bg-green-100 text-green-700"
-                          : "bg-red-100 text-red-600"
+                {/* Header Info */}
+                <div className="flex items-center justify-between gap-4 flex-wrap pb-3 border-b border-warmgrey/50">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-3 flex-wrap">
+                      <span className="font-semibold text-charcoal text-base">{p.name}</span>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-xs font-bold ${
+                          p.is_active
+                            ? "bg-green-100 text-green-700"
+                            : "bg-red-100 text-red-600"
+                        }`}
+                      >
+                        {p.is_active ? "Active" : "Inactive"}
+                      </span>
+                    </div>
+                    <p className="text-xs text-charcoal/50 mt-0.5">
+                      /{p.slug} &nbsp;·&nbsp; {formatPrice(p.price)}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-3">
+                    <span className="text-xs font-semibold px-3 py-1.5 bg-warmgrey/30 text-charcoal/80 rounded-lg">
+                      Total:{" "}
+                      <strong className="text-brand-green font-mono text-sm">
+                        {currentTotal}
+                      </strong>{" "}
+                      units
+                    </span>
+
+                    <button
+                      onClick={() => saveStock(p.id)}
+                      disabled={edit.saving}
+                      className={`px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 transition-colors ${
+                        edit.saved
+                          ? "bg-green-100 text-green-700 border border-green-300"
+                          : "bg-brand-green text-white hover:bg-brand-green/90 disabled:opacity-60"
                       }`}
                     >
-                      {p.is_active ? "Active" : "Inactive"}
-                    </span>
+                      {edit.saving ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : edit.saved ? (
+                        <CheckCircle2 className="w-4 h-4" />
+                      ) : null}
+                      {edit.saved ? "Saved!" : "Save Stock"}
+                    </button>
                   </div>
-                  <p className="text-xs text-charcoal/50 mt-0.5">
-                    /{p.slug} &nbsp;·&nbsp; {formatPrice(p.price)}
-                  </p>
                 </div>
 
-                {/* Stock controls */}
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => updateStock(p.id, edit.stock - 1)}
-                    className="w-8 h-8 rounded-lg border border-warmgrey/70 flex items-center justify-center hover:bg-brand-cream transition-colors text-charcoal"
-                  >
-                    <Minus className="w-4 h-4" />
-                  </button>
-                  <input
-                    type="number"
-                    min={0}
-                    value={edit.stock}
-                    onChange={(e) =>
-                      updateStock(p.id, parseInt(e.target.value, 10) || 0)
-                    }
-                    className="w-20 text-center border border-warmgrey/70 rounded-lg px-2 py-1.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-brand-green"
-                  />
-                  <button
-                    onClick={() => updateStock(p.id, edit.stock + 1)}
-                    className="w-8 h-8 rounded-lg border border-warmgrey/70 flex items-center justify-center hover:bg-brand-cream transition-colors text-charcoal"
-                  >
-                    <Plus className="w-4 h-4" />
-                  </button>
-                </div>
+                {/* Polish Variant Counters */}
+                {edit.hasVariants ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                    {/* Classic Natural Polish */}
+                    <div className="bg-[#fcfaf7] border border-[#e8dfd2] rounded-xl p-3.5 flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5">
+                        <span className="w-3.5 h-3.5 rounded-full bg-[#dfa663] border border-amber-600/30 shrink-0 shadow-xs" />
+                        <div>
+                          <span className="text-xs font-bold text-charcoal block leading-tight">
+                            Classic Natural Polish
+                          </span>
+                          <span className="text-[10px] text-charcoal/50">
+                            Clear protective blonde sheen
+                          </span>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          onClick={() => updateVariantStock(p.id, "classic", edit.classicStock - 1)}
+                          className="w-8 h-8 rounded-lg border border-warmgrey/70 bg-white flex items-center justify-center hover:bg-warmgrey/30 text-charcoal"
+                          aria-label="Decrease Classic Natural Polish count"
+                        >
+                          <Minus className="w-3.5 h-3.5" />
+                        </button>
+                        <input
+                          type="number"
+                          min={0}
+                          value={edit.classicStock}
+                          onChange={(e) =>
+                            updateVariantStock(p.id, "classic", parseInt(e.target.value, 10) || 0)
+                          }
+                          className="w-16 text-center border border-warmgrey/70 rounded-lg px-1.5 py-1 text-sm font-semibold bg-white"
+                        />
+                        <button
+                          onClick={() => updateVariantStock(p.id, "classic", edit.classicStock + 1)}
+                          className="w-8 h-8 rounded-lg border border-warmgrey/70 bg-white flex items-center justify-center hover:bg-warmgrey/30 text-charcoal"
+                          aria-label="Increase Classic Natural Polish count"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
 
-                {/* Save button */}
-                <button
-                  onClick={() => saveStock(p.id)}
-                  disabled={edit.saving}
-                  className={`px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 transition-colors ${
-                    edit.saved
-                      ? "bg-green-100 text-green-700 border border-green-300"
-                      : "bg-brand-green text-white hover:bg-brand-green/90 disabled:opacity-60"
-                  }`}
-                >
-                  {edit.saving ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : edit.saved ? (
-                    <CheckCircle2 className="w-4 h-4" />
-                  ) : null}
-                  {edit.saved ? "Saved!" : "Save"}
-                </button>
+                    {/* Rich Brown Polish */}
+                    <div className="bg-[#fbf7f4] border border-[#e4d5ca] rounded-xl p-3.5 flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5">
+                        <span className="w-3.5 h-3.5 rounded-full bg-[#b86a2a] border border-amber-900/30 shrink-0 shadow-xs" />
+                        <div>
+                          <span className="text-xs font-bold text-charcoal block leading-tight">
+                            Rich Brown Polish
+                          </span>
+                          <span className="text-[10px] text-charcoal/50">
+                            Artisan warm brown stain
+                          </span>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          onClick={() => updateVariantStock(p.id, "brown", edit.brownStock - 1)}
+                          className="w-8 h-8 rounded-lg border border-warmgrey/70 bg-white flex items-center justify-center hover:bg-warmgrey/30 text-charcoal"
+                          aria-label="Decrease Rich Brown Polish count"
+                        >
+                          <Minus className="w-3.5 h-3.5" />
+                        </button>
+                        <input
+                          type="number"
+                          min={0}
+                          value={edit.brownStock}
+                          onChange={(e) =>
+                            updateVariantStock(p.id, "brown", parseInt(e.target.value, 10) || 0)
+                          }
+                          className="w-16 text-center border border-warmgrey/70 rounded-lg px-1.5 py-1 text-sm font-semibold bg-white"
+                        />
+                        <button
+                          onClick={() => updateVariantStock(p.id, "brown", edit.brownStock + 1)}
+                          className="w-8 h-8 rounded-lg border border-warmgrey/70 bg-white flex items-center justify-center hover:bg-warmgrey/30 text-charcoal"
+                          aria-label="Increase Rich Brown Polish count"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  /* Single Stock Counter (for custom caddy) */
+                  <div className="flex items-center gap-3 pt-1">
+                    <span className="text-xs text-charcoal/60 font-medium">
+                      Bespoke Commission Availability:
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => updateSingleStock(p.id, edit.singleStock - 1)}
+                        className="w-8 h-8 rounded-lg border border-warmgrey/70 flex items-center justify-center hover:bg-brand-cream text-charcoal"
+                      >
+                        <Minus className="w-4 h-4" />
+                      </button>
+                      <input
+                        type="number"
+                        min={0}
+                        value={edit.singleStock}
+                        onChange={(e) =>
+                          updateSingleStock(p.id, parseInt(e.target.value, 10) || 0)
+                        }
+                        className="w-20 text-center border border-warmgrey/70 rounded-lg px-2 py-1.5 text-sm font-semibold"
+                      />
+                      <button
+                        onClick={() => updateSingleStock(p.id, edit.singleStock + 1)}
+                        className="w-8 h-8 rounded-lg border border-warmgrey/70 flex items-center justify-center hover:bg-brand-cream text-charcoal"
+                      >
+                        <Plus className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             );
           })}
