@@ -18,9 +18,9 @@ export interface WoodColorTheme {
  */
 export const WOOD_FINISH_THEMES: Record<string, WoodColorTheme> = {
   transparent: {
-    primary: "#dfa663", // Classic Natural Polish: Signature Kashmir blonde natural pine with sheen
-    accent: "#c68644",
-    detail: "#d69858",
+    primary: "#c58847", // Classic Natural Polish: Warm natural Kashmir pine wood brown with clear sheen
+    accent: "#aa6d31",
+    detail: "#b87a3d",
     roughness: 0.36,
     metalness: 0.02,
   },
@@ -33,9 +33,9 @@ export const WOOD_FINISH_THEMES: Record<string, WoodColorTheme> = {
   },
   // Fallback alias for safety (maps to Classic Natural Polish)
   unpolished: {
-    primary: "#dfa663",
-    accent: "#c68644",
-    detail: "#d69858",
+    primary: "#c58847",
+    accent: "#aa6d31",
+    detail: "#b87a3d",
     roughness: 0.36,
     metalness: 0.02,
   },

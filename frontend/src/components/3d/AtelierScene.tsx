@@ -68,7 +68,7 @@ function PerforatedBoard({
   apertures,
   position,
   rotation,
-  color = "#e0a25e",
+  color = "#c58847",
   roughness = 0.56,
   metalness = 0.01,
 }: {
@@ -120,7 +120,7 @@ function Timber({
   args,
   position,
   rotation = [0, 0, 0],
-  color = "#c88747",
+  color = "#aa6d31",
   radius = 0.035,
   roughness = 0.53,
   metalness = 0.01,

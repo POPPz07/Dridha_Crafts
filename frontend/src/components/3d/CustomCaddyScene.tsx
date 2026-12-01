@@ -19,10 +19,10 @@ import {
 } from "three";
 import { STUDIO_3D_ENV } from "./woodMaterials";
 
-// Authentic warm amber-golden pine finish matching the customer's reference photos
-const goldenAmberWood = "#df9939";
-const goldenWoodDeep = "#b76f22";
-const goldenWoodInterior = "#cb882f";
+// Authentic warm natural wood brown pine finish matching the customer's reference photos
+const goldenAmberWood = "#ca8430";
+const goldenWoodDeep = "#a6601c";
+const goldenWoodInterior = "#b87426";
 const knotholeDark = "#4d2309";
 
 /**
